@@ -1,0 +1,14 @@
+{
+	"mcpServers": {
+		"wealthdesk-tools": {
+			"type": "stdio",
+			"command": "C:\\Users\\Suhas\\wealthdesk/.venv/scripts/python.exe",
+			"args": [
+				"C:\\Users\\Suhas\\wealthdesk/s07/solution/mcp_server.py"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
