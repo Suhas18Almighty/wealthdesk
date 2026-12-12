@@ -17,7 +17,8 @@ MODEL_NAME            = "openai/gpt-oss-120b"  # primary: higher daily token lim
 CLASSIFIER_MODEL      = "openai/gpt-oss-20b"
 CLASSIFIER_MAX_TOKENS = 200
 TEMPERATURE = 0.3
-MAX_TOKENS  = 300
+MAX_TOKENS       = 300   # rates agent — LLM06:2026 Unbounded Consumption cap
+DOCS_MAX_TOKENS  = 600   # documents agent — multi-loan lists need more room
 
 SYSTEM_PROMPT = """You are WealthDesk, the AI banking assistant at Bharat National Bank (BNB).
 
@@ -108,7 +109,7 @@ DATA_DIR        = Path(__file__).parent.parent.parent.parent / "data"
 CHECKPOINT_DB   = DATA_DIR / "checkpoints.db"
 VECTORSTORE_DIR = DATA_DIR / "vectorstore"
 EMBED_MODEL     = "all-MiniLM-L6-v2"
-RETRIEVAL_K               = 2
+RETRIEVAL_K               = 4
 RETRIEVAL_SCORE_THRESHOLD = 0.3
 
 MCP_SERVER_PATH = Path(__file__).parent.parent.parent.parent / "s07" / "solution" / "mcp_server.py"

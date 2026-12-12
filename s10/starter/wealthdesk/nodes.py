@@ -37,7 +37,7 @@ import re
 from langchain_chroma import Chroma
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_huggingface import HuggingFaceEmbeddings
-from langgraph.graph import END, StateGraph
+from langgraph.graph import END, START, StateGraph
 
 from .config import (
     CLASSIFY_SYSTEM,
@@ -51,7 +51,8 @@ from .config import (
     VECTORSTORE_DIR,
 )
 from .state import WealthDeskState
-from .tools import _run_tool, classifier_llm, llm, llm_with_tools
+from .tools import _run_tool, classifier_llm, docs_llm, llm, llm_with_tools
+from . import tools as _tools
 
 vectorstore = None
 
@@ -139,7 +140,7 @@ def _doc_respond(state: WealthDeskState) -> dict:
     messages.append(HumanMessage(content=state["customer_message"]))
 
     try:
-        result        = llm.invoke(messages)      # plain llm — no tool calls
+        result        = docs_llm.invoke(messages)  # docs_llm — higher token limit for multi-loan lists
         response_text = result.content
     except Exception as e:
         print(f"[WealthDesk] Documents Agent LLM error: {e}")
@@ -162,6 +163,13 @@ def _rates_respond(state: WealthDeskState) -> dict:
       1. llm_with_tools.invoke() → may return tool_calls
       2. llm.invoke(messages + tool results) → final answer
     """
+    if not _tools.mcp_tools:
+        return {
+            "response": (
+                "I'm unable to retrieve current rates at this time. "
+                "Please visit your nearest BNB branch or call our helpline for today's rates."
+            )
+        }
     history  = state.get("history", [])
     messages = [SystemMessage(content=SYSTEM_PROMPT)]
     for turn in history:
@@ -221,7 +229,7 @@ def _rates_respond(state: WealthDeskState) -> dict:
 #   builder = StateGraph(WealthDeskState)
 #   builder.add_node("retrieve_docs", _doc_retrieve)
 #   builder.add_node("respond",       _doc_respond)
-#   builder.set_entry_point("retrieve_docs")
+#   builder.add_edge(START, "retrieve_docs")
 #   builder.add_edge("retrieve_docs", "respond")
 #   builder.add_edge("respond",       END)
 #   return builder.compile()   ← compile() converts blueprint → executable graph
@@ -251,7 +259,7 @@ def create_documents_agent():
 # Shape:
 #   builder = StateGraph(WealthDeskState)
 #   builder.add_node("respond", _rates_respond)
-#   builder.set_entry_point("respond")
+#   builder.add_edge(START, "respond")
 #   builder.add_edge("respond", END)
 #   return builder.compile()
 #

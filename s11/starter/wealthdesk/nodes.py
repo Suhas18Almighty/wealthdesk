@@ -42,7 +42,7 @@ from langchain_chroma import Chroma
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_huggingface import HuggingFaceEmbeddings
 from langsmith import traceable
-from langgraph.graph import END, StateGraph
+from langgraph.graph import END, START, StateGraph
 
 from .config import (
     CLASSIFY_SYSTEM,
@@ -59,7 +59,8 @@ from .config import (
     VECTORSTORE_DIR,
 )
 from .state import WealthDeskState
-from .tools import _run_tool, classifier_llm, llm, llm_with_tools
+from .tools import _run_tool, classifier_llm, docs_llm, llm, llm_with_tools
+from . import tools as _tools
 
 vectorstore = None
 
@@ -223,7 +224,7 @@ def route_compliance(state: WealthDeskState) -> str:
 #   builder = StateGraph(WealthDeskState)
 #   builder.add_node("check_sebi", check_sebi)
 #   builder.add_node("revise",     revise_response)
-#   builder.set_entry_point("check_sebi")
+#   builder.add_edge(START, "check_sebi")
 #   builder.add_conditional_edges(
 #       "check_sebi",
 #       route_compliance,
@@ -304,7 +305,7 @@ def _doc_respond(state: WealthDeskState) -> dict:
     messages.append(HumanMessage(content=state["customer_message"]))
 
     try:
-        result        = llm.invoke(messages)
+        result        = docs_llm.invoke(messages)
         response_text = result.content
     except Exception as e:
         print(f"[WealthDesk] Documents Agent LLM error: {e}")
@@ -321,6 +322,13 @@ def _doc_respond(state: WealthDeskState) -> dict:
 
 def _rates_respond(state: WealthDeskState) -> dict:
     """Rates Agent node: answer using MCP tool calls for live rate/branch data."""
+    if not _tools.mcp_tools:
+        return {
+            "response": (
+                "I'm unable to retrieve current rates at this time. "
+                "Please visit your nearest BNB branch or call our helpline for today's rates."
+            )
+        }
     history  = state.get("history", [])
     messages = [SystemMessage(content=SYSTEM_PROMPT)]
     for turn in history:
@@ -376,7 +384,7 @@ def create_documents_agent():
     builder = StateGraph(WealthDeskState)
     builder.add_node("retrieve_docs", _doc_retrieve)
     builder.add_node("respond",       _doc_respond)
-    builder.set_entry_point("retrieve_docs")
+    builder.add_edge(START, "retrieve_docs")
     builder.add_edge("retrieve_docs", "respond")
     builder.add_edge("respond",       END)
     return builder.compile()
@@ -386,7 +394,7 @@ def create_rates_agent():
     """Return a compiled Rates Agent sub-graph (respond → END)."""
     builder = StateGraph(WealthDeskState)
     builder.add_node("respond", _rates_respond)
-    builder.set_entry_point("respond")
+    builder.add_edge(START, "respond")
     builder.add_edge("respond", END)
     return builder.compile()
 

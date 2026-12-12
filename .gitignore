@@ -44,14 +44,10 @@ s07/solution/
 s08/
 s09/
 s10/
-s12/
-s13/
-s14/
-s14b/
+s13b/
 s15/
 s16/
 s17/
-s18/
 
 # Generated files -- recreate with seed.py and ingest.py
 data/bnb_data.db
